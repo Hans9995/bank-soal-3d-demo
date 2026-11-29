@@ -67,13 +67,24 @@
     <label for="imgSoal" style="font-size:11px;color:#556;cursor:pointer;">📷</label>
     <input id="imgSoal" type="file" accept="image/*" style="display:none;">
     <img id="imgPreview" alt="" style="width:28px;height:28px;object-fit:cover;border-radius:6px;border:1px solid #c9d3e0;display:none;">
-    <button id="btn-theme">🌙 Malam</button>
+    <button id="btn-settings">⚙️ Pengaturan</button>\n    <button id="btn-theme">🌙 Malam</button>
     <button id="btn-download">📄 Unduh Word</button>\n    <button id="btn-pdf">🖨️ Cetak PDF</button>
   </div>
 </div>
 <div id="board">
   <h2>Papan Tugas</h2>
   <div class="sub">Contoh progres &amp; hasil (demo)</div>
+</div>
+<div id="settings" style="display:none;position:absolute;top:14px;left:330px;width:260px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-radius:14px;padding:12px 14px;box-shadow:0 6px 20px rgba(60,80,120,.18);font-size:11px;color:#33425e;max-height:80vh;overflow:auto;">
+  <h3 style="font-size:13px;color:#3b5b8a;margin-bottom:8px;">Pengaturan</h3>
+  <div style="margin-bottom:6px;"><label>Nama 1 (Pencari): </label><input id="name1" value="Kiki" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;"></div>
+  <div style="margin-bottom:6px;"><label>Nama 2 (Pembuat): </label><input id="name2" value="Rani" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;"></div>
+  <div style="margin-bottom:6px;"><label>Nama 3 (Pengoreksi): </label><input id="name3" value="Shen" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;"></div>
+  <div style="margin-bottom:6px;"><label>Nama 4 (Pengumpul): </label><input id="name4" value="Nara" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;"></div>
+  <div style="margin-bottom:6px;"><label>Warna dinding: </label><input id="wallColor" type="color" value="#e8ecf2" style="width:100%;height:24px;border:1px solid #c9d3e0;border-radius:6px;"></div>
+  <div style="margin-bottom:8px;"><label>Warna lantai: </label><input id="floorColor" type="color" value="#c9b89a" style="width:100%;height:24px;border:1px solid #c9d3e0;border-radius:6px;"></div>
+  <button id="btn-apply" style="width:100%;border:0;background:#3b5b8a;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;">Terapkan</button>
+  <p style="font-size:9px;color:#889;margin-top:6px;">*Tampilan karakter (rambut, baju) diubah dengan meminta regenerasi.</p>
 </div>
 <script>/**
  * @license
@@ -162,9 +173,10 @@
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), mat(0xc9a97e, { roughness: 0.85 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; room.add(floor);
   for (let i = -8; i <= 8; i++) { const line = box(0.02, 0.001, 16, 0xb2946c); line.position.set(i, 0.002, 0); room.add(line); }
-  addTo(room, box(20, 7, 0.3, 0xe9e3d6), 0, 3.5, -6);
-  addTo(room, box(0.3, 7, 16, 0xe3dccd), -10, 3.5, -0.5);
-  addTo(room, box(0.3, 7, 16, 0xe3dccd), 10, 3.5, -0.5);
+  const walls = [];
+  walls.push(addTo(room, box(20, 7, 0.3, 0xe9e3d6), 0, 3.5, -6));
+  walls.push(addTo(room, box(0.3, 7, 16, 0xe3dccd), -10, 3.5, -0.5));
+  walls.push(addTo(room, box(0.3, 7, 16, 0xe3dccd), 10, 3.5, -0.5));
   addTo(room, box(20, 0.25, 0.08, 0xbfae95), 0, 0.125, -5.82);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), mat(0xf3f0ea, { roughness: 0.9 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.y = 6.9; room.add(ceil);
@@ -762,6 +774,38 @@
     });
   }
 
+  // ---- settings panel ----
+  const btnSettings = document.getElementById('btn-settings');
+  const settingsPanel = document.getElementById('settings');
+  if (btnSettings && settingsPanel) {
+    btnSettings.addEventListener('click', function () { settingsPanel.style.display = settingsPanel.style.display === 'none' ? 'block' : 'none'; });
+  }
+  const btnApply = document.getElementById('btn-apply');
+  if (btnApply) {
+    btnApply.addEventListener('click', function () {
+      const n1 = document.getElementById('name1').value || 'Kiki';
+      const n2 = document.getElementById('name2').value || 'Rani';
+      const n3 = document.getElementById('name3').value || 'Shen';
+      const n4 = document.getElementById('name4').value || 'Nara';
+      const names = [n1, n2, n3, n4];
+      // update labels
+      const nameEls = document.querySelectorAll('#labels .label .name');
+      nameEls.forEach(function (el, i) { if (names[i]) el.textContent = names[i]; });
+      // update wall & floor colors
+      const wc = document.getElementById('wallColor').value;
+      const fc = document.getElementById('floorColor').value;
+      walls.forEach(function (w) { if (w && w.material) w.material.color.set(wc); });
+      if (floor && floor.material) floor.material.color.set(fc);
+      // rebuild board with new names (keep current subject)
+      const sel = document.getElementById('subject');
+      const subj = sel ? (sel.value || 'Bahasa Inggris') : 'Bahasa Inggris';
+      // update SUBJECTS task who-names is not mutated; rebuild generic with new names
+      buildBoard(subj);
+      // override board who with new names
+      const boardRows = document.querySelectorAll('#board .task .who');
+      boardRows.forEach(function (el, i) { if (names[i]) el.textContent = names[i]; });
+    });
+  }
   // ---- animate ----
   const clock = new THREE.Clock();
   function animate() {
