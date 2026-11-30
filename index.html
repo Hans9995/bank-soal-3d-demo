@@ -83,7 +83,14 @@
   <div style="margin-bottom:6px;"><label>Nama 4 (Pengumpul): </label><input id="name4" value="Nara" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;"></div>
   <div style="margin-bottom:6px;"><label>Warna dinding: </label><input id="wallColor" type="color" value="#e8ecf2" style="width:100%;height:24px;border:1px solid #c9d3e0;border-radius:6px;"></div>
   <div style="margin-bottom:8px;"><label>Warna lantai: </label><input id="floorColor" type="color" value="#c9b89a" style="width:100%;height:24px;border:1px solid #c9d3e0;border-radius:6px;"></div>
-  <button id="btn-apply" style="width:100%;border:0;background:#3b5b8a;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;">Terapkan</button>
+  <hr style="margin:8px 0;border:0;border-top:1px solid #e3e8f0;">
+  <h3 style="font-size:12px;color:#3b5b8a;margin-bottom:6px;">Tugas Karyawan</h3>
+  <div style="margin-bottom:4px;"><input id="task1" placeholder="Tugas Kiki (Pencari)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
+  <div style="margin-bottom:4px;"><input id="task2" placeholder="Tugas Rani (Pembuat)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
+  <div style="margin-bottom:4px;"><input id="task3" placeholder="Tugas Shen (Pengoreksi)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
+  <div style="margin-bottom:6px;"><input id="task4" placeholder="Tugas Nara (Pengumpul)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
+  <button id="btn-task" style="width:100%;border:0;background:#43a047;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;">Kirim Tugas</button>
+  <button id="btn-apply" style="width:100%;border:0;background:#3b5b8a;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;margin-top:6px;">Terapkan</button>
   <p style="font-size:9px;color:#889;margin-top:6px;">*Tampilan karakter (rambut, baju) diubah dengan meminta regenerasi.</p>
 </div>
 <script>/**
@@ -804,6 +811,45 @@
       // override board who with new names
       const boardRows = document.querySelectorAll('#board .task .who');
       boardRows.forEach(function (el, i) { if (names[i]) el.textContent = names[i]; });
+    });
+  }
+  // ---- send tasks to employees ----
+  const btnTask = document.getElementById('btn-task');
+  if (btnTask) {
+    btnTask.addEventListener('click', function () {
+      const names = [
+        (document.getElementById('name1').value || 'Kiki'),
+        (document.getElementById('name2').value || 'Rani'),
+        (document.getElementById('name3').value || 'Shen'),
+        (document.getElementById('name4').value || 'Nara')
+      ];
+      const tasks = [
+        document.getElementById('task1').value || '',
+        document.getElementById('task2').value || '',
+        document.getElementById('task3').value || '',
+        document.getElementById('task4').value || ''
+      ];
+      // update board rows
+      const boardRows = document.querySelectorAll('#board .task');
+      boardRows.forEach(function (row, i) {
+        if (!tasks[i]) return;
+        const tname = row.querySelector('.tname');
+        const pct = row.querySelector('.pct');
+        const bar = row.querySelector('.bar i');
+        const res = row.querySelector('.res');
+        if (tname) tname.textContent = tasks[i];
+        if (pct) pct.textContent = '0%';
+        if (bar) bar.style.width = '0%';
+        row.classList.remove('done');
+        if (res) res.innerHTML = 'Hasil: <b>menunggu...</b>';
+        // reset progress
+        if (rows[i]) { rows[i].done = false; rows[i]._v = 0; rows[i].speed = 0.12 + Math.random() * 0.08; }
+      });
+      // update labels status
+      const statusEls = document.querySelectorAll('#labels .label .status');
+      statusEls.forEach(function (el, i) {
+        if (tasks[i]) el.textContent = '● mengerjakan: ' + tasks[i].slice(0, 24);
+      });
     });
   }
   // ---- animate ----
