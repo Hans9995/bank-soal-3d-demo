@@ -193,6 +193,13 @@
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 6), partMat); back.position.set(px, 1.2, -2.5); room.add(back);
     const frontL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 2.2), partMat); frontL.position.set(px, 1.2, 2.1); room.add(frontL);
   }
+  // extra rooms
+  const meetFloor = new THREE.Mesh(new THREE.PlaneGeometry(5, 4), mat(0xddeeff, { transparent: true, opacity: 0.45, roughness: 0.9 })); meetFloor.rotation.x = -Math.PI/2; meetFloor.position.set(0, 0.013, -4.5); room.add(meetFloor);
+  const meetTable = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.12, 24), mat(0x8d6e63, { roughness: 0.7 })); meetTable.position.set(0, 0.78, -4.5); room.add(meetTable);
+  const breakFloor = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), mat(0xe8f5e9, { transparent: true, opacity: 0.45, roughness: 0.9 })); breakFloor.rotation.x = -Math.PI/2; breakFloor.position.set(-7.5, 0.013, 4); room.add(breakFloor);
+  const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 0.9), mat(0x81c784, { roughness: 0.8 })); sofa.position.set(-7.5, 0.3, 4); room.add(sofa);
+  const bathFloor = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 3.5), mat(0xe3f2fd, { transparent: true, opacity: 0.45, roughness: 0.9 })); bathFloor.rotation.x = -Math.PI/2; bathFloor.position.set(7.5, 0.013, 4); room.add(bathFloor);
+  const stall = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.0, 1.2), mat(0x90caf9, { roughness: 0.6 })); stall.position.set(7.5, 1.0, 4); room.add(stall);
   for (let i = -8; i <= 8; i++) { const line = box(0.02, 0.001, 16, 0xb2946c); line.position.set(i, 0.002, 0); room.add(line); }
   const walls = [];
   walls.push(addTo(room, box(20, 7, 0.3, 0xe9e3d6), 0, 3.5, -6));
@@ -469,12 +476,14 @@
     makeDesk(x, -0.45);
     workers.push({ chibi, x, z: -1.15 });
     const baseX = x, baseZ = -1.15;
-    animated.push({ fn: function (t) {
-      const w = (t * 0.25 + x * 0.7) % (Math.PI * 2);
-      const r = 0.4;
-      chibi.g.position.x = baseX + Math.cos(w) * r;
-      chibi.g.position.z = baseZ + Math.sin(w) * r * 0.5;
-      chibi.g.rotation.y = -w + Math.PI / 2;
+    const waypoints = [{x:baseX,z:baseZ},{x:0,z:-4.5},{x:baseX,z:baseZ},{x: (x>0?7.5:-7.5), z:4},{x:baseX,z:baseZ}];
+    let wi = 0; let cx = baseX, cz = baseZ;
+    animated.push({ fn: function () {
+      const target = waypoints[wi];
+      const dx = target.x - cx, dz = target.z - cz;
+      const dist = Math.sqrt(dx*dx + dz*dz);
+      if (dist < 0.15) { wi = (wi + 1) % waypoints.length; }
+      else { const step = 0.02; cx += (dx/dist)*step; cz += (dz/dist)*step; chibi.g.position.x = cx; chibi.g.position.z = cz; chibi.g.rotation.y = Math.atan2(dx, dz); }
     } });
     return chibi;
   }
