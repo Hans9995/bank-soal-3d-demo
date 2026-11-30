@@ -218,11 +218,22 @@
   });
   for (let i = -27; i <= 27; i++) { const line = box(0.02, 0.001, 44, 0xb2946c); line.position.set(i, 0.002, 0); room.add(line); }
   const walls = [];
-  walls.push(addTo(room, box(20, 7, 0.3, 0xe9e3d6), 0, 3.5, -6));
-  walls.push(addTo(room, box(0.3, 7, 16, 0xe3dccd), -10, 3.5, -0.5));
-  walls.push(addTo(room, box(0.3, 7, 16, 0xe3dccd), 10, 3.5, -0.5));
-  addTo(room, box(20, 0.25, 0.08, 0xbfae95), 0, 0.125, -5.82);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(20, 16), mat(0xf3f0ea, { roughness: 0.9 }));
+  const shellWidth = 27;
+  const shellDepth = 21;
+  const shellBackZ = -10.5;
+  const wallThickness = 0.3;
+  const shellHalfWidth = shellWidth / 2;
+  const shellFrontZ = shellBackZ + shellDepth;
+  const backWallInteriorZ = shellBackZ + wallThickness / 2;
+  const backWallDecorZ = backWallInteriorZ + 0.15;
+  const sideWallDepth = shellFrontZ - backWallInteriorZ;
+  const sideWallCenterZ = backWallInteriorZ + sideWallDepth / 2;
+  const sideWallX = shellHalfWidth - wallThickness / 2;
+  walls.push(addTo(room, box(shellWidth, 7, wallThickness, 0xe9e3d6), 0, 3.5, shellBackZ));
+  walls.push(addTo(room, box(wallThickness, 7, sideWallDepth, 0xe3dccd), -sideWallX, 3.5, sideWallCenterZ));
+  walls.push(addTo(room, box(wallThickness, 7, sideWallDepth, 0xe3dccd), sideWallX, 3.5, sideWallCenterZ));
+  addTo(room, box(shellWidth, 0.25, 0.08, 0xbfae95), 0, 0.125, backWallInteriorZ + 0.05);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(shellWidth, shellDepth), mat(0xf3f0ea, { roughness: 0.9 }));
   ceil.rotation.x = Math.PI / 2; ceil.position.y = 6.9; room.add(ceil);
 
   // windows
@@ -234,7 +245,7 @@
     glass.position.z = 0.05; g.add(glass); windowGlass.push(glass);
     const v = box(0.06, 1.45, 0.09, 0xffffff); v.position.z = 0.09; g.add(v);
     const h = box(1.75, 0.06, 0.09, 0xffffff); h.position.z = 0.09; g.add(h);
-    g.position.set(x, 3.9, -5.9); room.add(g);
+    g.position.set(x, 3.9, backWallDecorZ); room.add(g);
   }
   makeWindow(-6.6); makeWindow(6.6);
 
@@ -247,7 +258,7 @@
     ln.position.set(-1.6 + Math.random() * 2.6, 0.7 - i * 0.33, 0.075); wb.add(ln);
   }
   addTo(wb, box(0.5, 0.08, 0.12, 0xdd4444), 1.4, -0.9, 0.1);
-  wb.position.set(0, 4.25, -5.75); room.add(wb);
+  wb.position.set(0, 4.25, backWallDecorZ); room.add(wb);
 
   // notice board (cork)
   const notice = new THREE.Group();
@@ -259,7 +270,7 @@
     n.position.set(-0.5 + (i % 3) * 0.5, 0.25 - Math.floor(i / 3) * 0.45, 0.06);
     n.rotation.z = (Math.random() - 0.5) * 0.2; notice.add(n);
   }
-  notice.position.set(-3.9, 4.1, -5.7); room.add(notice);
+  notice.position.set(-3.9, 4.1, backWallDecorZ); room.add(notice);
 
   // wall clock
   const wallClock = new THREE.Group();
@@ -268,7 +279,7 @@
   const hh = box(0.035, 0.18, 0.02, 0x222); hh.position.set(0, 0.08, 0.03); wallClock.add(hh);
   const mh = box(0.028, 0.26, 0.02, 0x222); mh.position.set(0.06, 0.02, 0.03); mh.rotation.z = -1.0; wallClock.add(mh);
   const centerDot = new THREE.Mesh(new THREE.CircleGeometry(0.03, 12), mat(0x333a45)); centerDot.position.z = 0.04; wallClock.add(centerDot);
-  wallClock.position.set(3.9, 5.35, -5.72); room.add(wallClock);
+  wallClock.position.set(3.9, 5.35, backWallDecorZ); room.add(wallClock);
 
   // AC units
   function acUnit(x, ry) {
@@ -277,7 +288,8 @@
     for (let i = 0; i < 5; i++) { const v = box(1.2, 0.03, 0.02, 0xcfd8dc); v.position.set(0, 0.12 - i * 0.06, 0.14); g.add(v); }
     g.position.set(x, 5.4, -2.5); g.rotation.y = ry; room.add(g);
   }
-  acUnit(-8.4, Math.PI / 2); acUnit(8.4, -Math.PI / 2);
+  const acCenterX = shellHalfWidth - wallThickness * 1.5;
+  acUnit(-acCenterX, Math.PI / 2); acUnit(acCenterX, -Math.PI / 2);
 
   // bookshelves
   // plants
@@ -444,12 +456,12 @@
   // ---- labels (HTML projected) ----
   const labelsEl = document.getElementById('labels');
   const labelObjs = [];
-  function addLabel(name, role, status, x) {
+  function addLabel(name, role, status, anchor) {
     const div = document.createElement('div');
     div.className = 'label';
     div.innerHTML = '<div class="name">' + name + '</div><div class="role">' + role + '</div><div class="status">● ' + status + '</div>';
     labelsEl.appendChild(div);
-    labelObjs.push({ el: div, pos: new THREE.Vector3(x, 3.15, -1.15) });
+    labelObjs.push({ el: div, anchor: anchor });
   }
 
   // ---- workers ----
@@ -459,9 +471,9 @@
     const chibi = makeChibi(cfg);
     chibi.g.position.set(x, 0, z);
     scene.add(chibi.g);
-    addLabel(cfg.name, cfg.role, 'sedang bekerja', x);
+    addLabel(cfg.name, cfg.role, 'sedang bekerja', chibi.g);
     const icon = taskIcon(cfg.icon);
-    icon.position.set(x, 2.5, -1.15); scene.add(icon);
+    icon.position.set(0, 2.55, 0); chibi.g.add(icon);
     makeDesk(x, z);
     workers.push({ chibi, x, z: z });
     const baseX = x, baseZ = z;
@@ -870,8 +882,10 @@
     // labels projection
     const w = window.innerWidth, h = window.innerHeight;
     labelObjs.forEach(function (o) {
-      const v = o.pos.clone().project(camera);
-      if (v.z > 1) { o.el.style.display = 'none'; return; }
+      const anchor = o.anchor.position.clone();
+      anchor.y += 2.65;
+      const v = anchor.project(camera);
+      if (v.z > 1 || v.z < -1) { o.el.style.display = 'none'; return; }
       o.el.style.display = 'block';
       o.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
       o.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
