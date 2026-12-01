@@ -923,7 +923,8 @@
       const n4 = document.getElementById('name4').value || 'Nara';
       if (!key) { setStatus('Masukkan API key Anthropic dulu.'); return; }
       btnRun.disabled = true;
-      btnDownload.style.display = 'none';
+      const pipeDownloadBtn = document.getElementById('btn-download');
+      if (pipeDownloadBtn) pipeDownloadBtn.style.display = 'none';
       lastResult = '';
       try {
         setStatus(n1 + ' (Pencari) sedang mencari topik/soal...');
@@ -936,22 +937,13 @@
         const r4 = await callClaude(key, 'Kamu adalah ' + n4 + ', pengumpul soal. Susun bank soal final dari soal berikut, tambahkan judul, nomor, dan kunci jawaban di akhir. Format rapi siap cetak:\n' + r3);
         lastResult = 'BANK SOAL - ' + subject + ' (Kelas ' + grade + ')\n\n' + r4;
         setStatus('Selesai! Klik "Unduh Hasil" untuk menyimpan.');
-        btnDownload.style.display = 'block';
+        const pipeDownloadBtn2 = document.getElementById('btn-download');
+        if (pipeDownloadBtn2) pipeDownloadBtn2.style.display = 'block';
       } catch (e) {
         setStatus('Gagal: ' + e.message);
       } finally {
         btnRun.disabled = false;
       }
-    });
-  }
-  if (btnDownload) {
-    btnDownload.addEventListener('click', function () {
-      const blob = new Blob([lastResult], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'bank-soal.txt';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      URL.revokeObjectURL(url);
     });
   }
   // ---- file upload from device ----
