@@ -883,8 +883,8 @@
   // ---- AI pipeline ----
   const apiKeyInput = document.getElementById('apiKey');
   if (apiKeyInput) {
-    try { const saved = localStorage.getItem('gemini_api_key'); if (saved) apiKeyInput.value = saved; } catch (e) {}
-    apiKeyInput.addEventListener('change', function () { try { localStorage.setItem('gemini_api_key', apiKeyInput.value); } catch (e) {} });
+    try { const saved = localStorage.getItem('groq_api_key'); if (saved) apiKeyInput.value = saved; } catch (e) {}
+    apiKeyInput.addEventListener('change', function () { try { localStorage.setItem('groq_api_key', apiKeyInput.value); } catch (e) {} });
   }
   const btnRun = document.getElementById('btn-run');
   const pipeStatus = document.getElementById('pipeStatus');
