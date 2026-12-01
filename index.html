@@ -90,6 +90,14 @@
   <div style="margin-bottom:4px;"><input id="task3" placeholder="Tugas Shen (Pengoreksi)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
   <div style="margin-bottom:6px;"><input id="task4" placeholder="Tugas Nara (Pengumpul)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
   <button id="btn-task" style="width:100%;border:0;background:#43a047;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;">Kirim Tugas</button>
+  <hr style="margin:8px 0;border:0;border-top:1px solid #e3e8f0;">
+  <h3 style="font-size:12px;color:#3b5b8a;margin-bottom:6px;">Pipeline AI (Anthropic)</h3>
+  <div style="margin-bottom:4px;"><input id="apiKey" type="password" placeholder="API key Anthropic (sk-ant-...)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
+  <div style="margin-bottom:4px;"><input id="subject" placeholder="Mata pelajaran (mis. Bahasa Inggris)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
+  <div style="margin-bottom:6px;"><input id="grade" placeholder="Kelas (mis. 8)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
+  <button id="btn-run" style="width:100%;border:0;background:#e65100;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;">Jalankan Pipeline AI</button>
+  <div id="pipeStatus" style="font-size:10px;color:#556;margin-top:6px;white-space:pre-wrap;"></div>
+  <button id="btn-download" style="display:none;width:100%;border:0;background:#1565c0;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;margin-top:6px;">Unduh Hasil (.txt)</button>
   <button id="btn-apply" style="width:100%;border:0;background:#3b5b8a;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;margin-top:6px;">Terapkan</button>
   <p style="font-size:9px;color:#889;margin-top:6px;">*Tampilan karakter (rambut, baju) diubah dengan meminta regenerasi.</p>
 </div>
@@ -870,6 +878,81 @@
       statusEls.forEach(function (el, i) {
         if (tasks[i]) el.textContent = '● mengerjakan: ' + tasks[i].slice(0, 24);
       });
+    });
+  }
+  // ---- AI pipeline ----
+  const apiKeyInput = document.getElementById('apiKey');
+  if (apiKeyInput) {
+    try { const saved = localStorage.getItem('anthropic_api_key'); if (saved) apiKeyInput.value = saved; } catch (e) {}
+    apiKeyInput.addEventListener('change', function () { try { localStorage.setItem('anthropic_api_key', apiKeyInput.value); } catch (e) {} });
+  }
+  const btnRun = document.getElementById('btn-run');
+  const pipeStatus = document.getElementById('pipeStatus');
+  const btnDownload = document.getElementById('btn-download');
+  let lastResult = '';
+  function setStatus(t) { if (pipeStatus) pipeStatus.textContent = t; }
+  async function callClaude(key, prompt) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'claude-3-5-sonnet-20241022',
+        max_tokens: 1500,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error('HTTP ' + res.status + ': ' + err.slice(0, 200));
+    }
+    const data = await res.json();
+    return (data.content && data.content[0] && data.content[0].text) || '';
+  }
+  if (btnRun) {
+    btnRun.addEventListener('click', async function () {
+      const key = (document.getElementById('apiKey').value || '').trim();
+      const subject = (document.getElementById('subject').value || 'Bahasa Inggris').trim();
+      const grade = (document.getElementById('grade').value || '8').trim();
+      const n1 = document.getElementById('name1').value || 'Kiki';
+      const n2 = document.getElementById('name2').value || 'Rani';
+      const n3 = document.getElementById('name3').value || 'Shen';
+      const n4 = document.getElementById('name4').value || 'Nara';
+      if (!key) { setStatus('Masukkan API key Anthropic dulu.'); return; }
+      btnRun.disabled = true;
+      btnDownload.style.display = 'none';
+      lastResult = '';
+      try {
+        setStatus(n1 + ' (Pencari) sedang mencari topik/soal...');
+        const r1 = await callClaude(key, 'Kamu adalah ' + n1 + ', pencari soal. Buat daftar 8 topik soal untuk mata pelajaran "' + subject + '" kelas ' + grade + '. Tiap topik satu baris, singkat, tanpa penjelasan.');
+        setStatus(n1 + ' selesai. ' + n2 + ' (Pembuat) menyusun soal...');
+        const r2 = await callClaude(key, 'Kamu adalah ' + n2 + ', pembuat soal. Berdasarkan topik berikut, buat 8 soal pilihan ganda (A-D) mata pelajaran "' + subject + '" kelas ' + grade + '. Topik:\n' + r1 + '\nFormat: nomor, soal, A/B/C/D, kunci di akhir tiap soal.');
+        setStatus(n2 + ' selesai. ' + n3 + ' (Pengoreksi) mengecek soal...');
+        const r3 = await callClaude(key, 'Kamu adalah ' + n3 + ', pengoreksi soal. Periksa dan perbaiki soal berikut (bahasa, kunci jawaban, duplikasi). Kembalikan versi final yang rapi:\n' + r2);
+        setStatus(n3 + ' selesai. ' + n4 + ' (Pengumpul) menyusun bank soal final...');
+        const r4 = await callClaude(key, 'Kamu adalah ' + n4 + ', pengumpul soal. Susun bank soal final dari soal berikut, tambahkan judul, nomor, dan kunci jawaban di akhir. Format rapi siap cetak:\n' + r3);
+        lastResult = 'BANK SOAL - ' + subject + ' (Kelas ' + grade + ')\n\n' + r4;
+        setStatus('Selesai! Klik "Unduh Hasil" untuk menyimpan.');
+        btnDownload.style.display = 'block';
+      } catch (e) {
+        setStatus('Gagal: ' + e.message);
+      } finally {
+        btnRun.disabled = false;
+      }
+    });
+  }
+  if (btnDownload) {
+    btnDownload.addEventListener('click', function () {
+      const blob = new Blob([lastResult], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'bank-soal.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     });
   }
   // ---- file upload from device ----
