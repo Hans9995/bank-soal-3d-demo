@@ -91,8 +91,8 @@
   <div style="margin-bottom:6px;"><input id="task4" placeholder="Tugas Nara (Pengumpul)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
   <button id="btn-task" style="width:100%;border:0;background:#43a047;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;">Kirim Tugas</button>
   <hr style="margin:8px 0;border:0;border-top:1px solid #e3e8f0;">
-  <h3 style="font-size:12px;color:#3b5b8a;margin-bottom:6px;">Pipeline AI (Gemini)</h3>
-  <div style="margin-bottom:4px;"><input id="apiKey" type="password" placeholder="API key Gemini (AIza...)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
+  <h3 style="font-size:12px;color:#3b5b8a;margin-bottom:6px;">Pipeline AI (Groq)</h3>
+  <div style="margin-bottom:4px;"><input id="apiKey" type="password" placeholder="API key Groq (gsk_...)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
   <div style="margin-bottom:4px;"><input id="subject" placeholder="Mata pelajaran (mis. Bahasa Inggris)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
   <div style="margin-bottom:6px;"><input id="grade" placeholder="Kelas (mis. 8)" style="width:100%;padding:3px 6px;border:1px solid #c9d3e0;border-radius:6px;font-size:10px;"></div>
   <button id="btn-run" style="width:100%;border:0;background:#e65100;color:#fff;font-size:12px;padding:7px 12px;border-radius:9px;cursor:pointer;">Jalankan Pipeline AI</button>
@@ -891,13 +891,17 @@
   let lastResult = '';
   function setStatus(t) { if (pipeStatus) pipeStatus.textContent = t; }
   async function callClaude(key, prompt) {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=' + encodeURIComponent(key);
-    const res = await fetch(url, {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'Authorization': 'Bearer ' + key,
+        'content-type': 'application/json'
+      },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 1500, temperature: 0.7 }
+        model: 'llama-3.3-70b-versatile',
+        max_tokens: 1500,
+        temperature: 0.7,
+        messages: [{ role: 'user', content: prompt }]
       })
     });
     if (!res.ok) {
@@ -905,9 +909,7 @@
       throw new Error('HTTP ' + res.status + ': ' + err.slice(0, 200));
     }
     const data = await res.json();
-    const cand = data.candidates && data.candidates[0];
-    const parts = cand && cand.content && cand.content.parts;
-    return (parts && parts[0] && parts[0].text) || '';
+    return (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
   }
   if (btnRun) {
     btnRun.addEventListener('click', async function () {
